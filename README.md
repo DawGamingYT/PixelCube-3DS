@@ -1,9 +1,5 @@
 # 🟩 PixelCube 3DS
 
-![Platform](https://shields.io)
-![Language](https://shields.io)
-![Format](https://shields.io)
-
 **PixelCube 3DS** est un jeu de plateforme 2D rétro pour Nintendo 3DS. Incarnez un cube pixelisé, sautez de plateforme en plateforme, évitez les ennemis et atteignez le bloc doré !  
 *(A retro 2D cube platformer homebrew game for Nintendo 3DS.)*
 
