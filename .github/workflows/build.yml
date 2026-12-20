@@ -15,24 +15,20 @@ jobs:
         with:
           repository: 3DSGuy/Project_CTR
           path: Project_CTR
-      - name: Install bannertool and build makerom
+      - uses: actions/checkout@v4
+        with:
+          repository: carstene1ns/3ds-bannertool
+          path: 3ds-bannertool
+      - name: Build bannertool and makerom
         run: |
           mkdir -p /opt/devkitpro/tools/bin
-          python3 -c '
-          import urllib.request, json, zipfile
-          host = ".".join(["api", "github", "com"])
-          hdrs = {"User-Agent": "Mozilla/5.0"}
-          rels = json.loads(urllib.request.urlopen(urllib.request.Request("https://" + host + "/repos/carstene1ns/3ds-bannertool/releases", headers=hdrs)).read())
-          assets = [a for r in rels for a in r.get("assets", []) if "bannertool" in a["name"].lower() and ("linux" in a["name"].lower() or "ubuntu" in a["name"].lower()) and a["name"].endswith(".zip")]
-          urllib.request.urlretrieve(assets[0]["browser_download_url"], "/tmp/bt.zip")
-          z = zipfile.ZipFile("/tmp/bt.zip")
-          bins = [f for f in z.namelist() if f.endswith("/bannertool") or f == "bannertool"]
-          open("/opt/devkitpro/tools/bin/bannertool", "wb").write(z.read(bins[0]))
-          '
+          cmake -S 3ds-bannertool -B 3ds-bannertool/build -DCMAKE_INSTALL_PREFIX=/opt/devkitpro/tools
+          cmake --build 3ds-bannertool/build
+          cmake --install 3ds-bannertool/build
           make -C Project_CTR/makerom deps
           make -C Project_CTR/makerom
           cp Project_CTR/makerom/bin/makerom /opt/devkitpro/tools/bin/makerom
-          rm -rf Project_CTR
+          rm -rf 3ds-bannertool Project_CTR
           chmod +x /opt/devkitpro/tools/bin/bannertool /opt/devkitpro/tools/bin/makerom
       - name: Generate assets and compile CIA
         env:
