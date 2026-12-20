@@ -16,6 +16,9 @@ Option:
   EnableCrypt             : false
   MediaFootPadding        : true
 
+SystemControlInfo:
+  StackSize               : 0x40000
+
 AccessControlInfo:
   CoreVersion             : 2
   DescVersion             : 2
@@ -37,6 +40,7 @@ AccessControlInfo:
   CanShareDeviceMemory    : true
   RunnableOnSleep         : false
   SpecialMemoryArrange    : true
+  HandleTableSize         : 0x200
 
   SystemCallAccess:
     ArbitrateAddress: 34
