@@ -1,86 +1,18 @@
 #include <3ds.h>
 #include <citro2d.h>
 #include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
 #include <math.h>
 
 #define TOP_W 400
 #define TOP_H 240
 #define MAX_P 12
 #define MAX_E 10
-#define SRATE 22050
 
 typedef struct { float x, y, w, h, vx, vy; bool onGround; } Player;
 typedef struct { float x, y, w, h; } Rect;
 typedef struct { float x, y, w, h, minX, maxX, speed; bool alive; } Enemy;
 typedef struct { float x, y, w, h, vx, vy; int hp, maxHp, invuln, jumpT; } Boss;
 typedef enum { ST_TITLE, ST_PLAY, ST_WIN } State;
-
-bool audioReady = false;
-ndspWaveBuf bgmBuf, sfxBuf;
-s16 *bgmData = NULL, *sfxData = NULL;
-int curTrack = -1;
-
-void initAudio(void) {
-    if (R_FAILED(ndspInit())) { audioReady = false; return; }
-    bgmData = (s16*)linearAlloc(SRATE * 4 * sizeof(s16));
-    sfxData = (s16*)linearAlloc(SRATE * sizeof(s16));
-    if (!bgmData || !sfxData) { ndspExit(); audioReady = false; return; }
-    audioReady = true;
-    ndspSetOutputMode(NDSP_OUTPUT_MONO);
-    for (int ch = 0; ch < 2; ch++) {
-        ndspChnReset(ch);
-        ndspChnSetInterp(ch, NDSP_INTERP_LINEAR);
-        ndspChnSetRate(ch, SRATE);
-        ndspChnSetFormat(ch, NDSP_FORMAT_MONO_PCM16);
-        float mix[12] = { (ch == 0) ? 0.35f : 0.65f, (ch == 0) ? 0.35f : 0.65f, 0 };
-        ndspChnSetMix(ch, mix);
-    }
-}
-
-void playBGM(int track) {
-    if (!audioReady || !bgmData || curTrack == track) return;
-    curTrack = track;
-    ndspChnWaveBufClear(0);
-    const float m0[8] = {261.6f, 329.6f, 392.0f, 523.3f, 392.0f, 329.6f, 349.2f, 392.0f};
-    const float m1[8] = {329.6f, 329.6f, 392.0f, 440.0f, 392.0f, 329.6f, 293.7f, 261.6f};
-    const float m2[8] = {146.8f, 155.6f, 146.8f, 174.6f, 146.8f, 155.6f, 196.0f, 185.0f};
-    const float* notes = (track == 0) ? m0 : (track == 1) ? m1 : m2;
-    int noteLen = SRATE / 4;
-    int total = noteLen * 8;
-    for (int n = 0; n < 8; n++) {
-        float f = notes[n];
-        for (int i = 0; i < noteLen; i++) {
-            float env = (i < noteLen * 0.85f) ? 1.0f : 0.0f;
-            float sq = (sinf(2.0f * M_PI * f * i / SRATE) >= 0.0f) ? 1.0f : -1.0f;
-            bgmData[n * noteLen + i] = (s16)(6500.0f * env * sq);
-        }
-    }
-    DSP_FlushDataCache(bgmData, total * sizeof(s16));
-    memset(&bgmBuf, 0, sizeof(ndspWaveBuf));
-    bgmBuf.data_vaddr = bgmData;
-    bgmBuf.nsamples = total;
-    bgmBuf.looping = true;
-    ndspChnWaveBufAdd(0, &bgmBuf);
-}
-
-void playSFX(int id) {
-    if (!audioReady || !sfxData) return;
-    ndspChnWaveBufClear(1);
-    int len = (id == 2) ? (SRATE / 2) : (SRATE / 6);
-    for (int i = 0; i < len; i++) {
-        float t = (float)i / len;
-        float f = (id == 0) ? (320.0f + 420.0f * t) : (id == 1) ? (520.0f - 360.0f * t) : (440.0f + 440.0f * ((int)(t * 4) % 2));
-        float sq = (sinf(2.0f * M_PI * f * i / SRATE) >= 0.0f) ? 1.0f : -1.0f;
-        sfxData[i] = (s16)(14000.0f * (1.0f - t) * sq);
-    }
-    DSP_FlushDataCache(sfxData, len * sizeof(s16));
-    memset(&sfxBuf, 0, sizeof(ndspWaveBuf));
-    sfxBuf.data_vaddr = sfxData;
-    sfxBuf.nsamples = len;
-    ndspChnWaveBufAdd(1, &sfxBuf);
-}
 
 bool hit(float x1, float y1, float w1, float h1, float x2, float y2, float w2, float h2) {
     return (x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2);
@@ -97,6 +29,7 @@ void drawHero(float x, float y, int f, int skin) {
     C2D_DrawRectSolid(x+14+s, y+5, 0, 6, 8, out); C2D_DrawRectSolid(x+15.5f+s, y+6.5f, 0, 3, 5, face);
     C2D_DrawRectSolid(x+4+s, y+16, 0, 16, 5, out); C2D_DrawRectSolid(x+5.5f+s, y+17.5f, 0, 13, 2, face);
 }
+
 void drawEnemy(float x, float y, int fr) {
     u32 out = C2D_Color32(25,25,38,255), body = C2D_Color32(45,75,100,255), dome = C2D_Color32(65,205,45,255);
     C2D_DrawRectSolid(x+8, y, 0, 10, 2, out); C2D_DrawRectSolid(x+6, y+2, 0, 14, 2, out); C2D_DrawRectSolid(x+8, y+2, 0, 10, 2, dome);
@@ -153,7 +86,7 @@ void loadLvl(int l, Player* p, Rect* pl, int* nP, Enemy* e, int* nE, Rect* g, Bo
     }
 }
 int main(int argc, char* argv[]) {
-    gfxInitDefault(); C3D_Init(C3D_DEFAULT_CMDBUF_SIZE); C2D_Init(C2D_DEFAULT_MAX_OBJECTS); C2D_Prepare(); initAudio();
+    gfxInitDefault(); C3D_Init(C3D_DEFAULT_CMDBUF_SIZE); C2D_Init(C2D_DEFAULT_MAX_OBJECTS); C2D_Prepare();
     C3D_RenderTarget *top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT), *bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     C2D_TextBuf buf = C2D_TextBufNew(512);
     C2D_Text tTi, tPl, tSk, tMn, tWn, tSb, tBs, tL1, tL2, tL3, tL4, tL5, tL6, tL7, tL8;
@@ -168,22 +101,19 @@ int main(int argc, char* argv[]) {
     u32 cPlay=C2D_Color32(34,165,95,255), cSkin=C2D_Color32(55,115,210,255), cMenu=C2D_Color32(190,55,65,255), cW=C2D_Color32(255,255,255,255), cD=C2D_Color32(20,24,34,255);
     State st = ST_TITLE; int lvl = 1, skin = 0, fac = 1, fr = 0, nP = 0, nE = 0;
     Player p; Rect pl[MAX_P]; Enemy en[MAX_E]; Rect g; Boss b;
-    playBGM(0);
 
     while (aptMainLoop()) {
         hidScanInput(); u32 kD = hidKeysDown(), kH = hidKeysHeld(); touchPosition tc; hidTouchRead(&tc);
         if (kD & KEY_START) break;
         fr++;
         if (st == ST_TITLE) {
-            playBGM(0);
-            if ((kD & KEY_TOUCH) && tc.px>=60 && tc.px<=260 && tc.py>=150 && tc.py<=200) { skin = (skin + 1) % 4; playSFX(0); }
-            if (((kD & KEY_TOUCH) && tc.px>=60 && tc.px<=260 && tc.py>=80 && tc.py<=135) || (kD & KEY_A)) { lvl=1; loadLvl(lvl,&p,pl,&nP,en,&nE,&g,&b); st=ST_PLAY; playSFX(2); }
+            if ((kD & KEY_TOUCH) && tc.px>=60 && tc.px<=260 && tc.py>=150 && tc.py<=200) skin = (skin + 1) % 4;
+            if (((kD & KEY_TOUCH) && tc.px>=60 && tc.px<=260 && tc.py>=80 && tc.py<=135) || (kD & KEY_A)) { lvl=1; loadLvl(lvl,&p,pl,&nP,en,&nE,&g,&b); st=ST_PLAY; }
         } else if (st == ST_PLAY) {
-            playBGM((lvl == 8) ? 2 : 1);
-            if ((kD & KEY_TOUCH) && tc.px>=100 && tc.px<=220 && tc.py>=175 && tc.py<=215) { st = ST_TITLE; playSFX(1); }
+            if ((kD & KEY_TOUCH) && tc.px>=100 && tc.px<=220 && tc.py>=175 && tc.py<=215) st = ST_TITLE;
             p.vx = (kH & KEY_LEFT) ? -2.9f : ((kH & KEY_RIGHT) ? 2.9f : 0.0f);
             if (p.vx != 0) fac = (p.vx > 0) ? 1 : -1;
-            if ((kD & (KEY_A | KEY_B)) && p.onGround) { p.vy = -7.2f; p.onGround = false; playSFX(0); }
+            if ((kD & (KEY_A | KEY_B)) && p.onGround) { p.vy = -7.2f; p.onGround = false; }
 
             p.x = fmaxf(0.0f, fminf(p.x + p.vx, TOP_W - p.w));
             for (int i = 0; i < nP; i++) {
@@ -201,13 +131,13 @@ int main(int argc, char* argv[]) {
                 }
             }
 
-            if (p.y > TOP_H + 10) { playSFX(1); loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b); }
+            if (p.y > TOP_H + 10) loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b);
             for (int i = 0; i < nE; i++) {
                 if (!en[i].alive) continue;
                 en[i].x += en[i].speed; if (en[i].x < en[i].minX || en[i].x > en[i].maxX) en[i].speed *= -1;
                 if (hit(p.x+2,p.y+2,p.w-4,p.h-4,en[i].x+2,en[i].y+2,en[i].w-4,en[i].h-4)) {
-                    if (p.vy > 0 && (p.y+p.h-p.vy) <= en[i].y+10) { en[i].alive = false; p.vy = -5.5f; playSFX(1); }
-                    else { playSFX(1); loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b); }
+                    if (p.vy > 0 && (p.y+p.h-p.vy) <= en[i].y+10) { en[i].alive = false; p.vy = -5.5f; }
+                    else loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b);
                 }
             }
             if (lvl == 8 && b.hp > 0) {
@@ -216,15 +146,12 @@ int main(int argc, char* argv[]) {
                 if (--b.jumpT <= 0 && b.y >= 165.0f) { b.vy = -6.5f; b.jumpT = 100 + b.hp * 15; }
                 b.vy += 0.28f; b.y += b.vy; if (b.y >= 166.0f) { b.y = 166.0f; b.vy = 0; }
                 if (hit(p.x+2,p.y+2,p.w-4,p.h-4,b.x+4,b.y+4,b.w-8,b.h-4)) {
-                    if (p.vy > 0 && (p.y+p.h-p.vy) <= b.y+18) { p.vy = -6.8f; if (b.invuln == 0) { b.hp--; b.invuln = 45; b.vx *= 1.15f; playSFX(1); if (b.hp <= 0) { st = ST_WIN; playSFX(2); } } }
-                    else if (b.invuln == 0) { playSFX(1); loadLvl(8, &p, pl, &nP, en, &nE, &g, &b); }
+                    if (p.vy > 0 && (p.y+p.h-p.vy) <= b.y+18) { p.vy = -6.8f; if (b.invuln == 0) { b.hp--; b.invuln = 45; b.vx *= 1.15f; if (b.hp <= 0) st = ST_WIN; } }
+                    else if (b.invuln == 0) loadLvl(8, &p, pl, &nP, en, &nE, &g, &b);
                 }
             }
-            if (lvl < 8 && hit(p.x,p.y,p.w,p.h,g.x,g.y,g.w,g.h)) { lvl++; playSFX(2); loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b); }
-        } else if (st == ST_WIN) {
-            playBGM(0);
-            if ((kD & KEY_TOUCH) || (kD & KEY_A)) st = ST_TITLE;
-        }
+            if (lvl < 8 && hit(p.x,p.y,p.w,p.h,g.x,g.y,g.w,g.h)) { lvl++; loadLvl(lvl, &p, pl, &nP, en, &nE, &g, &b); }
+        } else if (st == ST_WIN && ((kD & KEY_TOUCH) || (kD & KEY_A))) st = ST_TITLE;
 
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
         C2D_TargetClear(top, (lvl == 8 && st == ST_PLAY) ? C2D_Color32(45, 30, 52, 255) : cBg); C2D_SceneBegin(top);
@@ -251,7 +178,6 @@ int main(int argc, char* argv[]) {
         }
         C3D_FrameEnd(0);
     }
-    if (audioReady) { ndspExit(); linearFree(bgmData); linearFree(sfxData); }
     C2D_TextBufDelete(buf); C2D_Fini(); C3D_Fini(); gfxExit();
     return 0;
 }
