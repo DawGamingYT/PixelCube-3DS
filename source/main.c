@@ -23,7 +23,10 @@ s16 *bgmData = NULL, *sfxData = NULL;
 int curTrack = -1;
 
 void initAudio(void) {
-    if (R_FAILED(ndspInit())) return;
+    if (R_FAILED(ndspInit())) { audioReady = false; return; }
+    bgmData = (s16*)linearAlloc(SRATE * 4 * sizeof(s16));
+    sfxData = (s16*)linearAlloc(SRATE * sizeof(s16));
+    if (!bgmData || !sfxData) { ndspExit(); audioReady = false; return; }
     audioReady = true;
     ndspSetOutputMode(NDSP_OUTPUT_MONO);
     for (int ch = 0; ch < 2; ch++) {
@@ -34,8 +37,6 @@ void initAudio(void) {
         float mix[12] = { (ch == 0) ? 0.35f : 0.65f, (ch == 0) ? 0.35f : 0.65f, 0 };
         ndspChnSetMix(ch, mix);
     }
-    bgmData = (s16*)linearAlloc(SRATE * 4 * sizeof(s16));
-    sfxData = (s16*)linearAlloc(SRATE * sizeof(s16));
 }
 
 void playBGM(int track) {
@@ -237,9 +238,17 @@ int main(int argc, char* argv[]) {
         } else { C2D_DrawRectSolid(0,210,0,TOP_W,30,cPl); drawHero(188,186-fabsf(sinf(fr*0.12f))*25,1,skin); C2D_DrawText(&tWn,C2D_WithColor|C2D_AlignCenter,200,65,0.5f,0.85f,0.85f,cPlay); }
 
         C2D_TargetClear(bot, cBot); C2D_SceneBegin(bot);
-        if (st == ST_TITLE) { C2D_DrawRectSolid(144,22,0,32,32,C2D_Color32(255,255,255,40)); drawHero(148,26,1,skin); C2D_DrawRectSolid(60,80,0,200,55,cPlay); C2D_DrawText(&tPl,C2D_WithColor|C2D_AlignCenter,160,94,0.5f,0.9f,0.9f,cW); C2D_DrawRectSolid(60,150,0,200,50,cSkin); C2D_DrawText(&tSk,C2D_WithColor|C2D_AlignCenter,160,164,0.5f,0.7f,0.7f,cW); }
-        else if (st == ST_PLAY) { C2D_Text* cur = (lvl==1)?&tL1:(lvl==2)?&tL2:(lvl==3)?&tL3:(lvl==4)?&tL4:(lvl==5)?&tL5:(lvl==6)?&tL6:(lvl==7)?&tL7:&tL8; C2D_DrawText(cur,C2D_WithColor|C2D_AlignCenter,160,65,0.5f,0.85f,0.85f,cW); C2D_DrawRectSolid(100,175,0,120,40,cMenu); C2D_DrawText(&tMn,C2D_WithColor|C2D_AlignCenter,160,185,0.5f,0.65f,0.65f,cW); }
-        else { C2D_DrawText(&tSb,C2D_WithColor|C2D_AlignCenter,160,105,0.5f,0.7f,0.7f,cW); }
+        if (st == ST_TITLE) {
+            C2D_DrawRectSolid(144,22,0,32,32,C2D_Color32(255,255,255,40)); drawHero(148,26,1,skin);
+            C2D_DrawRectSolid(60,80,0,200,55,cPlay); C2D_DrawText(&tPl,C2D_WithColor|C2D_AlignCenter,160,94,0.5f,0.9f,0.9f,cW);
+            C2D_DrawRectSolid(60,150,0,200,50,cSkin); C2D_DrawText(&tSk,C2D_WithColor|C2D_AlignCenter,160,164,0.5f,0.7f,0.7f,cW);
+        } else if (st == ST_PLAY) {
+            C2D_Text* cur = (lvl==1)?&tL1:(lvl==2)?&tL2:(lvl==3)?&tL3:(lvl==4)?&tL4:(lvl==5)?&tL5:(lvl==6)?&tL6:(lvl==7)?&tL7:&tL8;
+            C2D_DrawText(cur,C2D_WithColor|C2D_AlignCenter,160,65,0.5f,0.85f,0.85f,cW);
+            C2D_DrawRectSolid(100,175,0,120,40,cMenu); C2D_DrawText(&tMn,C2D_WithColor|C2D_AlignCenter,160,185,0.5f,0.65f,0.65f,cW);
+        } else {
+            C2D_DrawText(&tSb,C2D_WithColor|C2D_AlignCenter,160,105,0.5f,0.7f,0.7f,cW);
+        }
         C3D_FrameEnd(0);
     }
     if (audioReady) { ndspExit(); linearFree(bgmData); linearFree(sfxData); }
