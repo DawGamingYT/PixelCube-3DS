@@ -30,7 +30,7 @@ jobs:
           cp Project_CTR/makerom/bin/makerom /opt/devkitpro/tools/bin/makerom
           rm -rf 3ds-bannertool Project_CTR
           chmod +x /opt/devkitpro/tools/bin/bannertool /opt/devkitpro/tools/bin/makerom
-      - name: Generate assets and compile CIA
+      - name: Generate icon, banner, sound and compile CIA
         env:
           DEVKITPRO: /opt/devkitpro
           DEVKITARM: /opt/devkitpro/devkitARM
@@ -38,7 +38,31 @@ jobs:
         run: |
           export PATH="$DEVKITPRO/tools/bin:$DEVKITARM/bin:$PATH"
           mkdir -p build
-          python3 -c "import struct,zlib,wave; png=lambda p,w,h: open(p,'wb').write(b'\x89PNG\r\n\x1a\n'+b''.join(struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff) for t,d in [(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0)),(b'IDAT',zlib.compress(b''.join(b'\x00'+b'\x22\x96\x5f'*w for _ in range(h)))),(b'IEND',b'')])); png('build/icon.png',48,48); png('build/banner.png',256,128); w=wave.open('build/audio.wav','w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b'\x00\x00'*44100); w.close()"
+          python3 -c '
+          import struct, zlib, wave, math
+          def save_png(p, w, h, px):
+              raw = b"".join(b"\x00" + b"".join(bytes(px[y*w+x]) for x in range(w)) for y in range(h))
+              chk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t+d)&0xffffffff)
+              open(p,"wb").write(b"\x89PNG\r\n\x1a\n" + chk(b"IHDR", struct.pack(">IIBBBBB",w,h,8,2,0,0,0)) + chk(b"IDAT", zlib.compress(raw)) + chk(b"IEND", b""))
+          def rect(px, W, H, rx, ry, rw, rh, c):
+              for y in range(max(0,ry), min(H,ry+rh)):
+                  for x in range(max(0,rx), min(W,rx+rw)): px[y*W+x] = c
+          def hero(px, W, H, ox, oy, s):
+              o, b, y = (25,25,38), (34,150,95), (255,238,70)
+              rect(px,W,H,ox,oy,24*s,24*s,o); rect(px,W,H,ox+2*s,oy+2*s,20*s,20*s,b)
+              rect(px,W,H,ox+4*s,oy+5*s,6*s,8*s,o); rect(px,W,H,ox+5*s,oy+6*s,4*s,6*s,y)
+              rect(px,W,H,ox+14*s,oy+5*s,6*s,8*s,o); rect(px,W,H,ox+15*s,oy+6*s,4*s,6*s,y)
+              rect(px,W,H,ox+4*s,oy+16*s,16*s,5*s,o); rect(px,W,H,ox+5*s,oy+17*s,14*s,3*s,y)
+          ic = [(235,240,248)]*(48*48); hero(ic,48,48,0,0,2); save_png("build/icon.png",48,48,ic)
+          bn = [(28,32,46)]*(256*128); rect(bn,256,128,0,104,256,24,(60,70,90)); hero(bn,256,128,92,32,3); save_png("build/banner.png",256,128,bn)
+          sr = 44100; smp = bytearray()
+          for idx, f in enumerate((523.25, 659.25, 783.99, 1046.50)):
+              d = int(sr * (0.14 if idx < 3 else 0.35))
+              for i in range(d):
+                  v = int(12000 * max(0.0, 1.0 - i/d) * (1.0 if math.sin(2*math.pi*f*i/sr) >= 0 else -1.0))
+                  smp += struct.pack("<h", v)
+          w = wave.open("build/audio.wav","w"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(smp); w.close()
+          '
           make cia
       - name: Generate FBI QR Code
         env:
@@ -63,7 +87,7 @@ jobs:
           tag_name: latest
           name: PixelCube 3DS (Latest Build)
           body: |
-            ### 📲 Direct Install via FBI (Scan QR Code)
+            ### Direct Install via FBI (Scan QR Code)
             ![FBI QR Code](../../releases/download/latest/qr.png)
           files: |
             PixelCube3DS.cia
