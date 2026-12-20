@@ -14,6 +14,7 @@ CFLAGS      := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-s
 CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS     := -g $(ARCH)
 LDFLAGS     := -specs=3dsx.specs -g $(ARCH) -L$(LIBCTRU_DIR)/lib -Wl,-Map,$(notdir $*.map)
+LD          := arm-none-eabi-gcc
 
 LIBS        := -lcitro2d -lcitro3d -lctru -lm
 
