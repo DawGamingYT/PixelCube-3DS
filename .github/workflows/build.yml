@@ -17,14 +17,26 @@ jobs:
           python3 -c '
           import urllib.request, json, zipfile
           host = ".".join(["api", "github", "com"])
-          for repo, match, out_name in [("carstene1ns/bannertool", "bannertool", "bannertool"), ("3DSGuy/Project_CTR", "makerom", "makerom")]:
-              req = urllib.request.Request("https://" + host + "/repos/" + repo + "/releases", headers={"User-Agent": "Mozilla/5.0"})
-              releases = json.loads(urllib.request.urlopen(req).read())
-              assets = [a for r in releases for a in r.get("assets", []) if match in a["name"].lower() and ("linux" in a["name"].lower() or "ubuntu" in a["name"].lower())]
-              urllib.request.urlretrieve(assets[0]["browser_download_url"], "/tmp/pkg.zip")
-              z = zipfile.ZipFile("/tmp/pkg.zip")
-              target = [f for f in z.namelist() if f.endswith(out_name)][0]
-              open("/opt/devkitpro/tools/bin/" + out_name, "wb").write(z.read(target))
+          hdrs = {"User-Agent": "Mozilla/5.0"}
+          def find_and_install(tool):
+              q = "https://" + host + "/search/repositories?q=" + tool + "+in:name&sort=stars"
+              repos = json.loads(urllib.request.urlopen(urllib.request.Request(q, headers=hdrs)).read())["items"]
+              for r in repos[:6]:
+                  rel_url = "https://" + host + "/repos/" + r["full_name"] + "/releases"
+                  rels = json.loads(urllib.request.urlopen(urllib.request.Request(rel_url, headers=hdrs)).read())
+                  for rel in rels:
+                      for a in rel.get("assets", []):
+                          n = a["name"].lower()
+                          if tool in n and ("linux" in n or "ubuntu" in n) and n.endswith(".zip"):
+                              urllib.request.urlretrieve(a["browser_download_url"], "/tmp/" + tool + ".zip")
+                              z = zipfile.ZipFile("/tmp/" + tool + ".zip")
+                              bins = [f for f in z.namelist() if f.endswith("/" + tool) or f == tool]
+                              if bins:
+                                  open("/opt/devkitpro/tools/bin/" + tool, "wb").write(z.read(bins[0]))
+                                  print("Installed", tool, "from", r["full_name"])
+                                  return
+          find_and_install("bannertool")
+          find_and_install("makerom")
           '
           chmod +x /opt/devkitpro/tools/bin/bannertool /opt/devkitpro/tools/bin/makerom
       - name: Generate assets and compile CIA
@@ -48,4 +60,3 @@ jobs:
           tag_name: latest
           name: PixelCube 3DS (Latest Build)
           files: PixelCube3DS.cia
-
