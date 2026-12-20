@@ -33,7 +33,7 @@ all: $(OUTPUT).3dsx
 
 cia: $(OUTPUT).elf
 	@mkdir -p $(BUILD)
-	@bannertool makesmdh -s "PixelCube 3DS" -l "Platformer 2D sur 3DS" -p "DawGamingYT" -i $(BUILD)/icon.png -o $(BUILD)/icon.smdh
+	@bannertool makesmdh -s "PixelCube 3DS" -l "Platformer 2D sur 3DS" -p "DawGamingYT" -i $(BUILD)/icon.png -si $(BUILD)/icon_small.png -o $(BUILD)/icon.smdh
 	@bannertool makebanner -i $(BUILD)/banner.png -a $(BUILD)/audio.wav -o $(BUILD)/banner.bnr
 	@makerom -f cia -o $(OUTPUT).cia -elf $(OUTPUT).elf -rsf app.rsf -icon $(BUILD)/icon.smdh -banner $(BUILD)/banner.bnr
 
