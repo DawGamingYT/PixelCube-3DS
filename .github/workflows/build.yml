@@ -53,13 +53,14 @@ jobs:
               rect(px,W,H,ox+4*s,oy+5*s,6*s,8*s,o); rect(px,W,H,ox+5*s,oy+6*s,4*s,6*s,y)
               rect(px,W,H,ox+14*s,oy+5*s,6*s,8*s,o); rect(px,W,H,ox+15*s,oy+6*s,4*s,6*s,y)
               rect(px,W,H,ox+4*s,oy+16*s,16*s,5*s,o); rect(px,W,H,ox+5*s,oy+17*s,14*s,3*s,y)
-          ic = [(235,240,248)]*(48*48); hero(ic,48,48,0,0,2); save_png("build/icon.png",48,48,ic)
+          ic48 = [(235,240,248)]*(48*48); hero(ic48,48,48,0,0,2); save_png("build/icon.png",48,48,ic48)
+          ic24 = [(235,240,248)]*(24*24); hero(ic24,24,24,0,0,1); save_png("build/icon_small.png",24,24,ic24)
           bn = [(28,32,46)]*(256*128); rect(bn,256,128,0,104,256,24,(60,70,90)); hero(bn,256,128,92,32,3); save_png("build/banner.png",256,128,bn)
-          sr = 44100; smp = bytearray()
+          sr = 32000; smp = bytearray()
           for idx, f in enumerate((523.25, 659.25, 783.99, 1046.50)):
-              d = int(sr * (0.14 if idx < 3 else 0.35))
+              d = int(sr * (0.14 if idx < 3 else 0.40))
               for i in range(d):
-                  v = int(12000 * max(0.0, 1.0 - i/d) * (1.0 if math.sin(2*math.pi*f*i/sr) >= 0 else -1.0))
+                  v = int(22000 * max(0.0, 1.0 - (i/d)*0.6) * (1.0 if math.sin(2*math.pi*f*i/sr) >= 0 else -1.0))
                   smp += struct.pack("<h", v)
           w = wave.open("build/audio.wav","w"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(smp); w.close()
           '
