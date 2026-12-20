@@ -11,9 +11,9 @@
 * **8 Handcrafted Levels** ending with an epic **Final Boss** battle (*King Dome*).
 * **Chiptune Audio (`ndsp`)** featuring looping background music (Menu, Stage, and Boss themes) and retro sound effects.
 * **Touch Screen Menu** with a live **Change Icon / Skin** selector (4 colors).
-* **Full Solid Platform Collisions** (top, bottom, and sides).
+* **Solid Platform Collisions** (top, bottom, and sides).
 * **Custom HOME Menu Icon, Banner & Jingle**.
-* Runs at a smooth **60 FPS** on both Old 3DS/2DS and New 3DS/2DS.
+* Runs at **60 FPS** on both Old 3DS/2DS and New 3DS/2DS.
 
 ---
 
