@@ -2,9 +2,6 @@ ifeq ($(strip $(DEVKITARM)),)
 $(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>/devkitARM")
 endif
 
-TOPDIR ?= $(CURDIR)
-include $(DEVKITARM)/3ds_rules
-
 TARGET      := PixelCube3DS
 BUILD       := build
 SOURCES     := source
@@ -26,6 +23,8 @@ export DEPSDIR  := $(CURDIR)/$(BUILD)
 
 CFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 export OFILES   := $(CFILES:.c=.o)
+
+include $(DEVKITARM)/3ds_rules
 
 .PHONY: all cia clean
 
