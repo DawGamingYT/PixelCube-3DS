@@ -33,9 +33,7 @@ export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 all: $(OUTPUT).3dsx
 
 cia: $(OUTPUT).elf
-	@ffmpeg -y -f lavfi -i color=c=0x22965f:s=48x48 -frames:v 1 $(BUILD)/icon.png
-	@ffmpeg -y -f lavfi -i color=c=0x22965f:s=256x128 -frames:v 1 $(BUILD)/banner.png
-	@ffmpeg -y -f lavfi -i anullsrc=r=44100:cl=mono -t 1 $(BUILD)/audio.wav
+	@mkdir -p $(BUILD)
 	@bannertool makesmdh -s "PixelCube 3DS" -l "Platformer 2D sur 3DS" -p "DawGamingYT" -i $(BUILD)/icon.png -o $(BUILD)/icon.smdh
 	@bannertool makebanner -i $(BUILD)/banner.png -a $(BUILD)/audio.wav -o $(BUILD)/banner.bnr
 	@makerom -f cia -o $(OUTPUT).cia -elf $(OUTPUT).elf -rsf app.rsf -icon $(BUILD)/icon.smdh -banner $(BUILD)/banner.bnr
