@@ -16,10 +16,14 @@
 ---
 
 ## 📥 Installation sur Nintendo 3DS
+OPTION A :
 1. Va dans l'onglet **[Actions](../../actions)** en haut de cette page et clique sur le dernier build vert (**✅**).
 2. Descends tout en bas dans **Artifacts** et télécharge **`PixelCube3DS-CIA`**.
 3. Extrais le fichier **`PixelCube3DS.cia`** et copie-le sur la carte SD de ta 3DS (dans le dossier `cias/`).
 4. Sur ta console (avec **Luma3DS**), ouvre **FBI**, sélectionne `PixelCube3DS.cia` et choisis **Install and delete CIA**.
+OPTION B :
+### 📲 Installation rapide par QR Code (FBI)
+![QR Code FBI](../../releases/download/latest/qr.png)
 
 ---
 
