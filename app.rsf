@@ -99,6 +99,7 @@ AccessControlInfo:
   ServiceAccessControl:
     - APT:U
     - cfg:u
+    - dsp::DSP
     - fs:USER
     - gsp::Gpu
     - hid:USER
