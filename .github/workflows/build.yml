@@ -1,0 +1,19 @@
+name: Build PixelCube 3DS CIA
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer ffmpeg et compiler le CIA
+        run: |
+          apt-get update && apt-get install -y ffmpeg
+          make cia
+      - name: Uploader le fichier CIA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelCube3DS-CIA
+          path: PixelCube3DS.cia
