@@ -11,33 +11,28 @@ jobs:
       image: devkitpro/devkitarm:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install bannertool and makerom
+      - uses: actions/checkout@v4
+        with:
+          repository: 3DSGuy/Project_CTR
+          path: Project_CTR
+      - name: Install bannertool and build makerom
         run: |
           mkdir -p /opt/devkitpro/tools/bin
           python3 -c '
           import urllib.request, json, zipfile
           host = ".".join(["api", "github", "com"])
           hdrs = {"User-Agent": "Mozilla/5.0"}
-          def find_and_install(query, tool):
-              q = "https://" + host + "/search/repositories?q=" + query + "&sort=stars"
-              repos = json.loads(urllib.request.urlopen(urllib.request.Request(q, headers=hdrs)).read())["items"]
-              for r in repos[:6]:
-                  rel_url = "https://" + host + "/repos/" + r["full_name"] + "/releases"
-                  rels = json.loads(urllib.request.urlopen(urllib.request.Request(rel_url, headers=hdrs)).read())
-                  for rel in rels:
-                      for a in rel.get("assets", []):
-                          n = a["name"].lower()
-                          if tool in n and ("linux" in n or "ubuntu" in n) and n.endswith(".zip"):
-                              urllib.request.urlretrieve(a["browser_download_url"], "/tmp/" + tool + ".zip")
-                              z = zipfile.ZipFile("/tmp/" + tool + ".zip")
-                              bins = [f for f in z.namelist() if f.endswith("/" + tool) or f == tool]
-                              if bins:
-                                  open("/opt/devkitpro/tools/bin/" + tool, "wb").write(z.read(bins[0]))
-                                  print("Installed", tool, "from", r["full_name"])
-                                  return
-          find_and_install("3ds-bannertool", "bannertool")
-          find_and_install("Project_CTR", "makerom")
+          rels = json.loads(urllib.request.urlopen(urllib.request.Request("https://" + host + "/repos/carstene1ns/3ds-bannertool/releases", headers=hdrs)).read())
+          assets = [a for r in rels for a in r.get("assets", []) if "bannertool" in a["name"].lower() and ("linux" in a["name"].lower() or "ubuntu" in a["name"].lower()) and a["name"].endswith(".zip")]
+          urllib.request.urlretrieve(assets[0]["browser_download_url"], "/tmp/bt.zip")
+          z = zipfile.ZipFile("/tmp/bt.zip")
+          bins = [f for f in z.namelist() if f.endswith("/bannertool") or f == "bannertool"]
+          open("/opt/devkitpro/tools/bin/bannertool", "wb").write(z.read(bins[0]))
           '
+          make -C Project_CTR/makerom deps
+          make -C Project_CTR/makerom
+          cp Project_CTR/makerom/bin/makerom /opt/devkitpro/tools/bin/makerom
+          rm -rf Project_CTR
           chmod +x /opt/devkitpro/tools/bin/bannertool /opt/devkitpro/tools/bin/makerom
       - name: Generate assets and compile CIA
         env:
