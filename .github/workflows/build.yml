@@ -11,20 +11,7 @@ jobs:
       - name: Générer les assets et compiler le CIA
         run: |
           mkdir -p build
-          python3 -c '
-          import struct, zlib, wave
-          def make_png(path, w, h, r, g, b):
-              raw = b"".join(b"\x00" + bytes([r, g, b]) * w for _ in range(h))
-              def chunk(t, d):
-                  return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
-              ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-              open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
-          make_png("build/icon.png", 48, 48, 34, 150, 95)
-          make_png("build/banner.png", 256, 128, 34, 150, 95)
-          with wave.open("build/audio.wav", "w") as f:
-              f.setnchannels(1); f.setsampwidth(2); f.setframerate(44100)
-              f.writeframes(b"\x00\x00" * 44100)
-          '
+          python3 -c "import struct,zlib,wave; png=lambda p,w,h: open(p,'wb').write(b'\x89PNG\r\n\x1a\n'+b''.join(struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff) for t,d in [(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0)),(b'IDAT',zlib.compress(b''.join(b'\x00'+b'\x22\x96\x5f'*w for _ in range(h)))),(b'IEND',b'')])); png('build/icon.png',48,48); png('build/banner.png',256,128); w=wave.open('build/audio.wav','w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b'\x00\x00'*44100); w.close()"
           make cia
       - name: Uploader le fichier CIA
         uses: actions/upload-artifact@v4
