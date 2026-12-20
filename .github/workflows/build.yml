@@ -18,8 +18,8 @@ jobs:
           import urllib.request, json, zipfile
           host = ".".join(["api", "github", "com"])
           hdrs = {"User-Agent": "Mozilla/5.0"}
-          def find_and_install(tool):
-              q = "https://" + host + "/search/repositories?q=" + tool + "+in:name&sort=stars"
+          def find_and_install(query, tool):
+              q = "https://" + host + "/search/repositories?q=" + query + "&sort=stars"
               repos = json.loads(urllib.request.urlopen(urllib.request.Request(q, headers=hdrs)).read())["items"]
               for r in repos[:6]:
                   rel_url = "https://" + host + "/repos/" + r["full_name"] + "/releases"
@@ -35,8 +35,8 @@ jobs:
                                   open("/opt/devkitpro/tools/bin/" + tool, "wb").write(z.read(bins[0]))
                                   print("Installed", tool, "from", r["full_name"])
                                   return
-          find_and_install("bannertool")
-          find_and_install("makerom")
+          find_and_install("3ds-bannertool", "bannertool")
+          find_and_install("Project_CTR", "makerom")
           '
           chmod +x /opt/devkitpro/tools/bin/bannertool /opt/devkitpro/tools/bin/makerom
       - name: Generate assets and compile CIA
