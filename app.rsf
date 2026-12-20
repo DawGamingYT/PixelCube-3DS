@@ -92,7 +92,6 @@ AccessControlInfo:
     WaitSynchronization1: 36
     WaitSynchronizationN: 37
 
-  InterruptNumberList:
   ServiceAccessControl:
     - APT:U
     - cfg:u
